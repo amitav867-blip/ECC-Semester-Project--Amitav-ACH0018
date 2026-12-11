@@ -1,0 +1,1238 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Use of Elliptic Curves in Cryptography</title><style>*{box-sizing:border-box}body{margin:0;background:#f0f5f5;color:#183334;font:16px/1.6 system-ui,sans-serif}header{background:#075e61;color:white;padding:36px 5%}h1{line-height:1.2}a{color:inherit}main{display:grid;grid-template-columns:240px minmax(0,850px);gap:24px;max-width:1180px;margin:auto;padding:20px}nav{position:sticky;top:15px;align-self:start;max-height:90vh;overflow:auto;background:white;padding:18px;border-radius:12px}nav a{display:block;padding:6px;text-decoration:none}nav a:hover{background:#dceeee}section,.note{background:white;padding:18px;margin-bottom:20px;border-radius:12px;scroll-margin-top:12px}img{width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 system-ui}summary{cursor:pointer}@media(max-width:720px){main{display:block;padding:10px}nav{position:static;max-height:none;margin-bottom:15px}}</style><header><small>VŠB – Technical University of Ostrava · Cyber Security I</small><h1>Use of Elliptic Curves in Cryptography</h1><p>Individual semester project · Amitav Acharjee</p><a href="project.pdf">Open original PDF</a></header><main><nav><strong>Contents</strong><a href="#p1">Title page</a><a href="#p2">Introduction</a><a href="#p4">Current state of the art</a><a href="#p8">Mathematical foundations</a><a href="#p15">Types of elliptic curves</a><a href="#p18">Cryptographic algorithms</a><a href="#p24">ECC vs RSA</a><a href="#p27">Practical implementation</a><a href="#p45">Experimental results</a><a href="#p47">Security challenges</a><a href="#p49">Own opinion and contribution</a><a href="#p51">Conclusion</a><a href="#p52">References</a></nav><article><div class="note"><h2>Experimental data consistency note</h2><p>Table 11 on page 45 reports 0.1615 / 200.3514 ms for key generation, 0.0342 / 0.8494 ms for signing and 0.0647 / 0.0488 ms for verification (ECC / RSA). Based on that table, the reductions are 99.92%, 95.97%, 78.44% for public-key size and 81.25% for signature size. Page 46 uses different measurements. The original report is preserved; these calculations do not independently verify the benchmark.</p></div><section id="p1"><h2>Page 1 of 53</h2><img loading="lazy" src="pages/01.png" alt="Original project page 1"><details><summary>Selectable page text</summary><pre> 
+VŠB – Technical University of Ostrava 
+Faculty of Electrical Engineering and Computer Science 
+Use of Elliptic Curves in Cryptography 
+Individual Project 
+Semester Project – Cyber Security I 
+Department 
+Information and Communication Technology 
+Faculty 
+Faculty of Electrical Engineering and Computer Science 
+Project topic 
+Topic 3 
+Student ID 
+ACH0018 
+Student name 
+Amitav Acharjee 
+Teacher 
+Ing. Filip Řezáč, Ph.D. 
+ 
+Ostrava, Czech Republic 
+November 2026 
+</pre></details></section><section id="p2"><h2>Page 2 of 53</h2><img loading="lazy" src="pages/02.png" alt="Original project page 2"><details><summary>Selectable page text</summary><pre>1. Introduction 
+1.1 Background 
+The rapid development of information and communication technologies has significantly 
+increased the importance of cybersecurity. Modern communication systems exchange large 
+amounts of sensitive information through public and private networks. Protecting this information 
+against unauthorized access, modification, and interception is an essential requirement for secure 
+digital communication. Cryptography is one of the fundamental technologies used to provide 
+confidentiality, integrity, authentication, and non-repudiation. Cryptographic algorithms can 
+generally be classified into symmetric and asymmetric cryptography. Symmetric cryptography 
+uses the same secret key for encryption and decryption, whereas asymmetric cryptography uses a 
+pair of mathematically related public and private keys. Traditional public-key cryptographic 
+algorithms, such as RSA and Diffie–Hellman, have been widely used in secure communication 
+systems. However, increasing security requirements lead to the use of larger cryptographic keys, 
+which can increase computational and storage requirements. Elliptic Curve Cryptography (ECC) 
+provides an alternative approach to public-key cryptography based on the mathematical properties 
+of elliptic curves over finite fields. Its principal advantage is the ability to provide comparable 
+security with considerably smaller key sizes than traditional public-key algorithms. 
+1.2 Introduction to Elliptic Curve Cryptography 
+Elliptic Curve Cryptography was independently proposed by Neal Koblitz and Victor Miller in 
+1985. Unlike RSA, which relies on the difficulty of integer factorization, ECC relies on the 
+mathematical complexity of the Elliptic Curve Discrete Logarithm Problem (ECDLP). ECC 
+enables several important cryptographic operations, including public and private key generation, 
+secure key agreements, digital signatures, and hybrid encryption. It is particularly suitable for 
+systems where computational resources, memory capacity, communication bandwidth, and energy 
+consumption are limited. Today, elliptic curve cryptography is used in secure web communication, 
+mobile networks, blockchain systems, digital certificates, Internet of Things devices, and 
+electronic authentication systems. 
+ 
+ 
+</pre></details></section><section id="p3"><h2>Page 3 of 53</h2><img loading="lazy" src="pages/03.png" alt="Original project page 3"><details><summary>Selectable page text</summary><pre>1.3 Project objectives 
+The main objective of this project is to investigate the mathematical principles, practical 
+applications, and security advantages of elliptic curves in modern cryptography. 
+The specific objectives are: 
+• Explain the mathematical fundamentals of elliptic curves. 
+• Investigate different types of elliptic curves used in cryptography. 
+• Describe ECC public and private key generation. 
+• Explain elliptic curve key agreement and digital signature algorithms. 
+• Compare ECC with traditional RSA cryptography. 
+• Demonstrate practical ECC operations using Python and OpenSSL. 
+• Evaluate the advantages, limitations, and future development of ECC. 
+ 
+ 
+</pre></details></section><section id="p4"><h2>Page 4 of 53</h2><img loading="lazy" src="pages/04.png" alt="Original project page 4"><details><summary>Selectable page text</summary><pre>2. Current State of the Art 
+2.1 Evolution of public-key cryptography 
+Public-key cryptography was introduced during the 1970s to address the difficulties associated 
+with distributing secret keys over insecure communication channels. The Diffie–Hellman key 
+exchange algorithm was introduced in 1976, followed by RSA in 1977. These algorithms 
+established the foundation of modern asymmetric cryptography. Elliptic curve cryptography was 
+subsequently introduced as an alternative that provides strong security using smaller mathematical 
+parameters. 
+ 
+Figure 1: Evolution of public-key cryptography 
+2.2 Modern elliptic curve standards 
+Several standardized elliptic curves are available for cryptographic applications. These curves 
+differ in mathematical structure, security strength, computational efficiency and implementation 
+characteristics. 
+Table 1: Modern Elliptic Curve Standards and Their Applications 
+</pre></details></section><section id="p5"><h2>Page 5 of 53</h2><img loading="lazy" src="pages/05.png" alt="Original project page 5"><details><summary>Selectable page text</summary><pre>Elliptic curve 
+Approximate security 
+Main application 
+secp256r1 (NIST P-256) 
+128 bits 
+TLS, digital certificates 
+secp384r1 (NIST P-384) 
+192 bits 
+High-security applications 
+secp521r1 (NIST P-521) 
+256 bits 
+High-security cryptography 
+secp256k1 
+128 bits 
+Bitcoin and blockchain 
+Curve25519 
+128 bits 
+X25519 key agreement 
+Edwards25519 
+128 bits 
+Ed25519 digital signatures 
+Curve448 
+224 bits 
+X448 key agreement 
+NIST P-256 and P-384 are widely supported in cryptographic libraries and standardized security 
+protocols. Curve25519 and Edwards25519 are designed to support efficient implementations and 
+reduce certain implementation-related security risks. 
+2.3 Modern ECC Applications 
+Elliptic Curve Cryptography (ECC) is widely used in modern communication systems, 
+information security, and digital services. Its ability to provide strong security with relatively small 
+key sizes makes it an effective solution for applications where computational efficiency, memory 
+usage, and secure data transmission are important. Some of the major applications of ECC are 
+described below. 
+Secure Web Communication 
+ECC plays an important role in securing internet communication through the Transport Layer 
+Security (TLS) protocol. Elliptic Curve Diffie–Hellman Ephemeral (ECDHE) is used for secure 
+key agreement, while the Elliptic Curve Digital Signature Algorithm (ECDSA) supports digital 
+authentication. These mechanisms enable secure HTTPS connections between clients and web 
+servers, protecting sensitive information against unauthorized access and modification. 
+Mobile Communication Networks 
+</pre></details></section><section id="p6"><h2>Page 6 of 53</h2><img loading="lazy" src="pages/06.png" alt="Original project page 6"><details><summary>Selectable page text</summary><pre>ECC is used in modern mobile communication networks, particularly in 5G security architectures. 
+Elliptic Curve Integrated Encryption Scheme (ECIES) helps protect subscriber identities during 
+network registration. The use of ECC improves privacy protection and supports secure 
+communication between mobile devices and network infrastructure. 
+Internet of Things (IoT) 
+IoT devices often have limited processing power, memory, and energy resources. ECC provides 
+strong cryptographic security with relatively small key sizes, reducing storage and communication 
+requirements. Therefore, it is particularly suitable for smart sensors, wearable devices, industrial 
+automation systems, and other resource-constrained embedded devices. 
+Blockchain and Cryptocurrency 
+ECC is a fundamental cryptographic technology used in many blockchain and cryptocurrency 
+systems, including Bitcoin and Ethereum. Elliptic curve digital signatures are used to authorize 
+transactions, verify control of private keys, and ensure transaction integrity. These mechanisms 
+allow users to perform secure digital transactions without relying on a centralized authentication 
+authority. 
+Public Key Infrastructure (PKI) 
+ECC is also widely used in public key infrastructure for digital certificates, electronic signatures, 
+and identity verification. ECC-based certificates establish trust between securing applications, and 
+organizations. Compared with traditional RSA-based solutions at equivalent security levels, ECC 
+requires smaller cryptographic keys, which can reduce storage and communication overhead.  
+2.4 ECC and post-quantum cryptography 
+Although ECC provides strong protection against known classical attacks when properly 
+implemented, it is vulnerable to sufficiently powerful quantum computers. Shor&#x27;s algorithm can 
+theoretically solve the elliptic curve discrete logarithm problem in polynomial time on a suitable 
+quantum computer. Consequently, ECC is not considered quantum resistant. The development of 
+post-quantum cryptography has introduced alternative algorithms based on mathematical 
+problems that are believed to be resistant to both classical and quantum attacks. In 2024, NIST 
+published three major post-quantum cryptographic standards: 
+Table 2: NIST Post-Quantum Cryptographic Standards 
+Standard 
+Algorithm 
+Purpose 
+</pre></details></section><section id="p7"><h2>Page 7 of 53</h2><img loading="lazy" src="pages/07.png" alt="Original project page 7"><details><summary>Selectable page text</summary><pre>FIPS 203 
+ML-KEM 
+Key establishment 
+FIPS 204 
+ML-DSA 
+Digital signatures 
+FIPS 205 
+SLH-DSA 
+Digital signatures 
+Hybrid cryptographic systems combining elliptic curve key agreement with post-quantum 
+mechanisms represent one possible approach during the transition toward quantum-resistant 
+communication. 
+ 
+ 
+ 
+ 
+</pre></details></section><section id="p8"><h2>Page 8 of 53</h2><img loading="lazy" src="pages/08.png" alt="Original project page 8"><details><summary>Selectable page text</summary><pre> 
+3. Detailed Description of Elliptic Curve 
+Cryptography 
+3.1 Mathematical fundamentals 
+An elliptic curve is a mathematical structure that can be represented by a cubic equation. A 
+commonly used representation is the short Weierstrass equation: 
+𝑦2 = 𝑥3 + 𝑎𝑥+ 𝑏 
+Where: 
+• (x) and (y) represent coordinates of points on the curve. 
+• (a) and (b) are curve parameters. 
+For a non-singular elliptic curve over the real numbers, the following condition must be satisfied: 
+4𝑎3 + 27𝑏2 ≠0 
+This condition ensures that the curve does not contain singularities such as cusps or self-
+intersections. 
+ 
+Figure 2. Different elliptic curve shapes 
+</pre></details></section><section id="p9"><h2>Page 9 of 53</h2><img loading="lazy" src="pages/09.png" alt="Original project page 9"><details><summary>Selectable page text</summary><pre>3.2 Elliptic curves over finite fields 
+In practical cryptographic applications, elliptic curves are defined over finite fields 
+rather than real numbers. 
+For a prime field, the elliptic curve equation becomes: 
+𝑦2 ≡𝑥3 + 𝑎𝑥+ 𝑏(𝑚𝑜𝑑𝑝) 
+Where (p) is a prime number, typically greater than three. 
+The non-singularity condition becomes: 
+4𝑎3 + 27𝑏2 ≢0(𝑚𝑜𝑑𝑝) 
+The coordinates of all valid points belong to the finite field: 
+𝐹𝑝= 0,1,2,… , 𝑝−1 
+Unlike continuous curves over real numbers, elliptic curves over finite fields consist 
+of a finite collection of discrete points together with a special identity element known 
+as the point at infinity. 
+For example, consider the elliptic curve: 
+𝑦2 ≡𝑥3 + 2𝑥+ 2(𝑚𝑜𝑑17) 
+ 
+Figure 3: Elliptic curve over a finite field 
+</pre></details></section><section id="p10"><h2>Page 10 of 53</h2><img loading="lazy" src="pages/10.png" alt="Original project page 10"><details><summary>Selectable page text</summary><pre>3.3 Point addition 
+Point addition is one of the fundamental operations in elliptic curve cryptography. 
+Consider two different points on an elliptic curve: 
+𝑃= (𝑥1,𝑦1) 
+𝑄= (𝑥2,𝑦2) 
+Their sum is represented as: 
+𝑅= 𝑃+ 𝑄= (𝑥3,𝑦3) 
+For distinct points with different x-coordinates, the slope is calculated as: 
+𝜆= (𝑦2 −𝑦1)/(𝑥2 −𝑥1) 
+The coordinates of the resulting point are: 
+𝑥3 = 𝜆2 −𝑥1 −𝑥2 
+𝑦3 = 𝜆(𝑥1 −𝑥3) −𝑦1 
+For finite fields, all calculations are performed by modulo (p), and division is implemented using 
+modular multiplicative inverses. 
+ 
+Figure 4. Geometrical interpretation of point addition 
+</pre></details></section><section id="p11"><h2>Page 11 of 53</h2><img loading="lazy" src="pages/11.png" alt="Original project page 11"><details><summary>Selectable page text</summary><pre> 
+Numerical example 
+Consider the curve: 
+𝑦2 = 𝑥3 + 2𝑥+ 2(𝑚𝑜𝑑17) 
+Let: 
+𝑃= (5,1),𝑄= (6,3) 
+Calculate the slope: 
+𝜆= (3 −1)(6 −5)(−1)(𝑚𝑜𝑑17) 
+λ=2 
+Calculate the resulting x-coordinate: 
+x_3=2^2-5-6 (mod 17) 
+x_3=-7 (mod 17) =10 
+Calculate the y-coordinate: 
+y_3=2(5-10)-1 (mod 17) 
+y_3=-11 (mod 17)=6 
+Therefore: 
+rect(P+Q=(10,6)) 
+3.4 Point doubling 
+Point doubling is performed when the same elliptic curve point is added to itself: 
+R=P+P=2P 
+The slope of the tangent line is calculated as: 
+λ=(3x_1^2+a)/(2y_1) 
+The resulting coordinates are: 
+x_3=λ^2-2x_1 
+</pre></details></section><section id="p12"><h2>Page 12 of 53</h2><img loading="lazy" src="pages/12.png" alt="Original project page 12"><details><summary>Selectable page text</summary><pre>y_3=λ(x_1-x_3)-y_1 
+ 
+Figure 5. Point doubling 
+Numerical example 
+Using the previous finite-field curve and point: 
+P=(5,1) 
+λ=(3(5)^2+2)(2(1))^(-1) (mod 17) 
+The modular inverse of 2 modulo 17 is 9. 
+λ=77×9 (mod 17)=13 
+Therefore: 
+x_3=13^2-2(5) (mod 17)=6 
+y_3=13(5-6)-1 (mod 17)=3 
+The resulting point is: 
+rect(2P=(6,3)) 
+3.5 Scalar multiplication 
+Scalar multiplication is the repeated addition of an elliptic curve point. 
+</pre></details></section><section id="p13"><h2>Page 13 of 53</h2><img loading="lazy" src="pages/13.png" alt="Original project page 13"><details><summary>Selectable page text</summary><pre>Q=kP 
+For example: 
+3P=P+P+P 
+4P=2P+2P 
+Using the previous numerical example: 
+Table 3: Scalar Multiplication of Elliptic Curve Points 
+Scalar 
+Resulting point 
+(P) 
+(5, 1) 
+(2P) 
+(6, 3) 
+(3P) 
+(10, 6) 
+(4P) 
+(3, 1) 
+(5P) 
+(9, 16) 
+(6P) 
+(16, 13) 
+(7P) 
+(0, 6) 
+Efficient scalar multiplication algorithms, such as double-and-add and the Montgomery ladder, are 
+used to avoid performing a large number of individual point additions. Scalar multiplication is the 
+fundamental mathematical operation used in ECC public-key generation, key agreement and 
+digital signatures. 
+3.6 Elliptic Curve Discrete Logarithm Problem 
+The security of ECC is based on the Elliptic Curve Discrete Logarithm Problem. 
+Given: 
+</pre></details></section><section id="p14"><h2>Page 14 of 53</h2><img loading="lazy" src="pages/14.png" alt="Original project page 14"><details><summary>Selectable page text</summary><pre>Q=dG 
+Where: 
+• (G) is a publicly known generator point. 
+• (d) is a secret integer representing the private key. 
+• (Q) is the corresponding public key. 
+Calculating (Q) from (d) and (G) is computationally efficient. However, determining (d) from (Q) 
+and (G) is computationally difficult for appropriately selected cryptographic curves. 
+ 
+Figure 6. Mathematical foundation of ECC security. 
+For a well-selected elliptic curve with a subgroup order of approximately 256 bits, generic classical 
+attacks require approximately (2^{128}) group operations. 
+ 
+ 
+</pre></details></section><section id="p15"><h2>Page 15 of 53</h2><img loading="lazy" src="pages/15.png" alt="Original project page 15"><details><summary>Selectable page text</summary><pre>4. Types of Elliptic Curves 
+Different mathematical representations of elliptic curves have been developed to improve 
+computational efficiency, security, and implementation flexibility. 
+4.1 Weierstrass curves 
+Weierstrass curves are among the most widely used elliptic curves in standardized cryptographic 
+systems. 
+Their general short-form equation is: 
+y^2=x^3+ax+b 
+Examples include NIST P-256, P-384, P-521, and secp256k1. 
+These curves are commonly used in digital certificates, ECDSA signatures, ECDH key 
+agreement, and blockchain systems. 
+4.2 Montgomery curves 
+Montgomery curves are represented by: 
+By^2=x^3+Ax^2+x 
+These curves support efficient scalar multiplication using the Montgomery ladder. 
+Curve25519 is a well-known example of a Montgomery curve: 
+y^2=x^3+486662x^2+x 
+It is defined over the prime field: 
+p=2^255-19 
+Curve25519 is used by the X25519 key agreement function in secure communication protocols. 
+4.3 Edwards curves 
+Edwards curves can be represented by: 
+</pre></details></section><section id="p16"><h2>Page 16 of 53</h2><img loading="lazy" src="pages/16.png" alt="Original project page 16"><details><summary>Selectable page text</summary><pre>x^2+y^2=1+dx^2y^2 
+A generalized form, known as the twisted Edwards curve, is: 
+ax^2+y^2=1+dx^2y^2 
+Edwards curves provide efficient point arithmetic and can support complete addition formulas 
+for appropriate parameters. 
+Edwards25519 is used in the Ed25519 digital signature algorithm. 
+  
+ 
+ 
+Figure 7. Illustrative real-number representations of three elliptic curve families. 
+ 
+ 
+</pre></details></section><section id="p17"><h2>Page 17 of 53</h2><img loading="lazy" src="pages/17.png" alt="Original project page 17"><details><summary>Selectable page text</summary><pre>4.4 Comparison of elliptic curve types 
+Table 4: Comparison of Different Types of Elliptic Curves 
+Feature 
+Weierstrass 
+Montgomery 
+Edwards 
+Common 
+examples 
+P-256, 
+secp256k1 
+Curve25519, Curve448 
+Edwards25519 
+Main 
+applications 
+ECDSA, 
+ECDH 
+Key agreement 
+Digital signatures 
+Standardization 
+Extensive 
+Extensive 
+Extensive 
+Arithmetic 
+General-
+purpose 
+Efficient ladder 
+operations 
+Efficient point addition 
+Common 
+algorithms 
+ECDSA 
+X25519, X448 
+Ed25519, Ed448 
+The selection of an elliptic curve depends on the security requirements, communication protocol, 
+available cryptographic library and computational environment. 
+ 
+ 
+ 
+</pre></details></section><section id="p18"><h2>Page 18 of 53</h2><img loading="lazy" src="pages/18.png" alt="Original project page 18"><details><summary>Selectable page text</summary><pre>5. Elliptic Curve Cryptographic Algorithms 
+5.1 ECC key generation 
+ECC key generation involves selecting an appropriate elliptic curve and generating a 
+mathematically related public and private key pair. 
+The main domain parameters are: 
+Table 5: Elliptic Curve Cryptographic Domain Parameters 
+Parameter 
+Description 
+(p) 
+Prime field modulus 
+(a,b) 
+Elliptic curve coefficients 
+(G) 
+Generator point 
+(n) 
+Order of the generator point 
+(h) 
+Cofactor 
+The private key is a securely generated random integer: 
+1≤d≤n-1 
+The public key is calculated through scalar multiplication: 
+Q=dG 
+The private key must remain confidential, while the public key can be distributed to other 
+communicating entities. 
+</pre></details></section><section id="p19"><h2>Page 19 of 53</h2><img loading="lazy" src="pages/19.png" alt="Original project page 19"><details><summary>Selectable page text</summary><pre>5.2 Elliptic Curve Diffie–Hellman (ECDH) 
+ECDH is a key agreement algorithm that allows two communicating parties to establish a common 
+shared secret over an insecure communication channel. Suppose Alice and Bob want to establish 
+secure communication. 
+Alice generates a private key (d_A) and public key: 
+Q_A=d_A G 
+Bob generates a private key (d_B) and public key: 
+Q_B=d_B G 
+After exchanging their public keys, Alice calculates: 
+S_A=d_A Q_B 
+Bob calculates: 
+S_B=d_B Q_A 
+Substituting the public keys: 
+S_A=d_A d_B G 
+S_B=d_B d_A G 
+Therefore: 
+rect(S_A=S_B) 
+</pre></details></section><section id="p20"><h2>Page 20 of 53</h2><img loading="lazy" src="pages/20.png" alt="Original project page 20"><details><summary>Selectable page text</summary><pre> 
+Figure 8. ECDH key agreement process 
+The shared secret is normally processed through a Key Derivation Function (KDF) before being 
+used as a symmetric encryption key. ECDH alone does not authenticate the communicating parties. 
+Authentication mechanisms, such as digital certificates and signatures, are necessary to prevent 
+man-in-the-middle attacks. 
+5.3 Elliptic Curve Digital Signature Algorithm (ECDSA) 
+ECDSA is used to generate and verify digital signatures. It provides message integrity and 
+authentication when the public key is reliably associated with the signer. 
+Signature generation 
+First, the message is processed using a cryptographic hash function: 
+z=H(M) 
+</pre></details></section><section id="p21"><h2>Page 21 of 53</h2><img loading="lazy" src="pages/21.png" alt="Original project page 21"><details><summary>Selectable page text</summary><pre>A secret per-message integer (k) is selected, and the elliptic curve point is calculated: 
+(x_1,y_1)=kG 
+The first signature component is 
+r=x_1 mod n 
+The second signature component is 
+s=k^(-1)(z+rd) mod n 
+The digital signature consists of: 
+[ (r,s) ] 
+The hash-derived integer must be processed according to the curve order, and zero-valued 
+signature components must be rejected. 
+Signature verification 
+The receiver calculates: 
+w=s^(-1) mod n 
+u_1=zw mod n 
+u_2=rw mod n 
+The verification point is calculated: 
+(x_2,y_2)=u_1 G+u_2 Q 
+The signature is accepted when the required validity checks succeed and: 
+r=x_2 mod n 
+ 
+</pre></details></section><section id="p22"><h2>Page 22 of 53</h2><img loading="lazy" src="pages/22.png" alt="Original project page 22"><details><summary>Selectable page text</summary><pre>Figure 9. ECDSA digital signature mechanism 
+The security of ECDSA depends strongly on the correct generation of the per-
+message secret (k). Reusing the same value for different messages or generating 
+predictable values can expose the private key. 
+5.4 Elliptic Curve Diffie–Hellman Ephemeral (ECDHE) 
+ECDHE is a variation of ECDH in which temporary key pairs are generated for 
+individual communication sessions. Its main advantage is forward secrecy. If a long-
+term authentication key is compromised in the future, previously established 
+sessions can remain protected, provided the ephemeral secrets were securely erased 
+and the session was correctly implemented. ECDHE is widely used in modern TLS 
+communication. 
+</pre></details></section><section id="p23"><h2>Page 23 of 53</h2><img loading="lazy" src="pages/23.png" alt="Original project page 23"><details><summary>Selectable page text</summary><pre>5.5 Edwards-Curve Digital Signature Algorithm (EdDSA) 
+EdDSA is a digital signature algorithm based on Edwards curves. Common 
+implementations include Ed25519 and Ed448. EdDSA provides efficient signature 
+generation and verification and uses deterministic generation of per-message signing 
+values. This reduces risks associated with inadequate random number generation 
+during signing. 
+5.6 Elliptic Curve Integrated Encryption Scheme (ECIES) 
+ECIES is a hybrid encryption mechanism that combines elliptic curve key agreement 
+with symmetric cryptography. The general process involves generating an 
+ephemeral elliptic curve key pair, deriving a shared secret, applying a key derivation 
+function and encrypting the message using symmetric encryption with integrity 
+protection. This approach combines the advantages of asymmetric key establishment 
+with efficient symmetric data encryption. 
+ 
+ 
+</pre></details></section><section id="p24"><h2>Page 24 of 53</h2><img loading="lazy" src="pages/24.png" alt="Original project page 24"><details><summary>Selectable page text</summary><pre>6. Comparison Between ECC and RSA 
+6.1 Security strength and key size 
+RSA and ECC are both asymmetric cryptographic technologies. However, they rely 
+on different mathematical problems. RSA security is based on the difficulty of 
+factoring a large integer into its prime factors, whereas ECC security is based on the 
+elliptic curve discrete logarithm problem. According to the security-strength 
+comparisons provided in NIST SP 800-57, ECC can achieve comparable classical 
+security with significantly smaller key sizes. 
+Table 6: Comparison of RSA and ECC Key Sizes at Equivalent Security Levels 
+Security strength 
+RSA key size 
+ECC key size 
+80 bits (legacy) 
+1024 bits 
+160–223 bits 
+112 bits 
+2048 bits 
+224–255 bits 
+128 bits 
+3072 bits 
+256–383 bits 
+192 bits 
+7680 bits 
+384–511 bits 
+256 bits 
+15360 bits 
+512+ bits 
+ 
+</pre></details></section><section id="p25"><h2>Page 25 of 53</h2><img loading="lazy" src="pages/25.png" alt="Original project page 25"><details><summary>Selectable page text</summary><pre>Figure 10. RSA and ECC key size comparison 
+At a security strength of approximately 128 bits, RSA requires a 3072-bit key, while 
+ECC can provide comparable security with a 256-bit key. The nominal key-length 
+reduction can be calculated as: 
+R=(3072-256)/3072×100 
+rect(R=91.67%) 
+Therefore, ECC provides approximately a 91.67% reduction in nominal key length at this security 
+level. Actual serialized key sizes depend on the encoding format. 
+6.2 Computational performance 
+ECC generally provides efficient key generation and signature generation compared with RSA at 
+equivalent security levels. However, RSA signature verification can be faster because of the use 
+of small public exponents. The actual performance depends on the cryptographic library, processor 
+architecture, hardware acceleration, and selected security parameters. 
+ 
+ 
+</pre></details></section><section id="p26"><h2>Page 26 of 53</h2><img loading="lazy" src="pages/26.png" alt="Original project page 26"><details><summary>Selectable page text</summary><pre>6.3 General comparison 
+Table 7: General Comparison Between RSA and ECC 
+Feature 
+RSA 
+ECC 
+Mathematical foundation 
+Integer factorization 
+ECDLP 
+Key size 
+Larger 
+Smaller 
+Key generation 
+Generally slower 
+Generally faster 
+Signature generation 
+Generally slower 
+Generally faster 
+Signature verification 
+Often faster 
+Depends on implementation. 
+Storage requirements 
+Higher 
+Lower 
+Communication overhead 
+Generally higher 
+Generally lower 
+Embedded systems 
+Less efficient in many cases 
+Highly suitable 
+Quantum resistance 
+No 
+No 
+Implementation 
+complexity 
+Relatively straightforward 
+More complex 
+6.4 Advantages of ECC 
+The major advantages of elliptic curve cryptography include smaller cryptographic keys, reduced 
+storage requirements, efficient key establishment, and lower communication overhead. These 
+characteristics are particularly beneficial for mobile devices, wireless communication systems and 
+embedded applications. ECC also supports several cryptographic operations, including digital 
+signatures, secure key agreement and hybrid encryption, making it suitable for a wide range of 
+modern cybersecurity applications. 
+</pre></details></section><section id="p27"><h2>Page 27 of 53</h2><img loading="lazy" src="pages/27.png" alt="Original project page 27"><details><summary>Selectable page text</summary><pre>7. Practical Implementation and 
+Demonstration 
+7.1 Experimental environment 
+The practical part of this project is designed to demonstrate the fundamental operations of elliptic 
+curve cryptography using Python and OpenSSL. 
+Table 8: Experimental Environment and Selected Technologies 
+Component 
+Selected technology 
+Programming 
+language 
+Python 3 
+Cryptographic library 
+Python Cryptography 
+Security library 
+OpenSSL 
+Visualization library 
+Matplotlib 
+Elliptic curve 
+secp256r1 (NIST P-256) 
+RSA comparison 
+RSA 3072-bit 
+Hash function 
+SHA-256 
+Key derivation 
+function 
+HKDF 
+Symmetric encryption 
+AES-GCM 
+</pre></details></section><section id="p28"><h2>Page 28 of 53</h2><img loading="lazy" src="pages/28.png" alt="Original project page 28"><details><summary>Selectable page text</summary><pre>7.2 Experiment 1: Visualization of elliptic curves 
+The objective of this experiment is to investigate how elliptic curve parameters influence the 
+mathematical shape of the curve. 
+The selected equation is: 
+y^2=x^3-x+1 
+Python implementation 
+import numpy as np import matplotlib.pyplot as plt 
+a = -1 b = 1 
+x = np.linspace(-3, 3, 2000) f = x**3 + a*x + b 
+valid = f &gt;= 0 x_valid = x[valid] y = np.sqrt(f[valid]) 
+plt.figure(figsize=(8, 6)) 
+plt.plot(x_valid, y, label=&quot;Positive branch&quot;) plt.plot(x_valid, -y, label=&quot;Negative branch&quot;) 
+plt.axhline(0, color=&quot;black&quot;, linewidth=0.8) plt.axvline(0, color=&quot;black&quot;, linewidth=0.8) 
+plt.title(&quot;Elliptic Curve: y² = x³ - x + 1&quot;) plt.xlabel(&quot;x&quot;) plt.ylabel(&quot;y&quot;) plt.grid(True) plt.legend() 
+plt.show() 
+</pre></details></section><section id="p29"><h2>Page 29 of 53</h2><img loading="lazy" src="pages/29.png" alt="Original project page 29"><details><summary>Selectable page text</summary><pre> 
+Figure 11. Elliptic curve visualization 
+The curve is symmetrical about the horizontal axis. Changing the coefficients (a) and (b) changes 
+the mathematical shape of the curve. This experiment provides a visual understanding of elliptic 
+curve mathematics before implementing cryptographic operations over finite fields. 
+7.3 Experiment 2: ECC key generation using OpenSSL 
+The objective of this experiment is to generate an elliptic curve private key and extract its 
+corresponding public key. 
+Step 1: Display supported elliptic curves 
+openssl ecparam –list_curves 
+This command displays the elliptic curves supported by the installed OpenSSL library. 
+Step 2: Generate an ECC private key 
+openssl ecparam \ 
+-name prime256v1 \ 
+-genkey \ 
+</pre></details></section><section id="p30"><h2>Page 30 of 53</h2><img loading="lazy" src="pages/30.png" alt="Original project page 30"><details><summary>Selectable page text</summary><pre>-noout \ 
+-out ecc_private.pem 
+The selected curve prime256v1 is another name for secp256r1 or NIST P-256. 
+Step 3: Extract the public key 
+openssl ec \ 
+-in ecc_private.pem \ 
+-pubout \ 
+-out ecc_public.pem 
+Step 4: Display the public-key information 
+openssl ec \ 
+-pubin \ 
+-in ecc_public.pem \ 
+-text \ 
+-noout 
+Step 5: Check the generated key 
+openssl ec \ 
+-in ecc_private.pem \ 
+-check \ 
+-noout 
+Expected result 
+Table 9: ECC Key Generation Results Using OpenSSL 
+Generated file 
+Description 
+ecc_private.pem 
+ECC private key 
+ecc_public.pem 
+ECC public key 
+Selected curve 
+prime256v1 
+Nominal key size 
+256 bits 
+Expected key validation 
+Valid EC key 
+The experiment demonstrates that an elliptic curve public key can be mathematically derived from 
+its corresponding private key. The private key generated in this demonstration is intended only for 
+laboratory use. Production private keys should be protected using appropriate access controls and 
+secure storage. 
+</pre></details></section><section id="p31"><h2>Page 31 of 53</h2><img loading="lazy" src="pages/31.png" alt="Original project page 31"><details><summary>Selectable page text</summary><pre>7.4 Experiment 3: ECDH shared secret generation 
+The objective of this experiment is to demonstrate how two independent communicating parties 
+can generate the same shared secret without transmitting their private keys. 
+Python implementation 
+from cryptography.hazmat.primitives.asymmetric import ec 
+from cryptography.hazmat.primitives import hashes 
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF 
+# Generate Alice&#x27;s key pair 
+alice_private = ec.generate_private_key(ec.SECP256R1()) 
+alice_public = alice_private.public_key() 
+# Generate Bob&#x27;s key pair 
+bob_private = ec.generate_private_key(ec.SECP256R1()) 
+bob_public = bob_private.public_key() 
+# Generate shared secrets 
+alice_secret = alice_private.exchange( 
+    ec.ECDH(), bob_public 
+bob_secret = bob_private.exchange( 
+    ec.ECDH(), alice_public 
+# Derive symmetric keys 
+def derive_key(secret): 
+    return HKDF( 
+        algorithm=hashes.SHA256(), 
+        length=32, 
+        salt=None, 
+        info=b&quot;ECC semester project&quot; 
+    ).derive(secret) 
+alice_key = derive_key(alice_secret) 
+</pre></details></section><section id="p32"><h2>Page 32 of 53</h2><img loading="lazy" src="pages/32.png" alt="Original project page 32"><details><summary>Selectable page text</summary><pre>bob_key = derive_key(bob_secret) 
+print(&quot;Shared secrets match:&quot;, 
+      alice_secret == bob_secret) 
+print(&quot;Derived keys match:&quot;, 
+      alice_key == bob_key) 
+print(&quot;Derived key length:&quot;, 
+      len(alice_key) * 8, &quot;bits&quot;) 
+Expected output 
+Shared secrets match: True 
+Derived keys match: True 
+Derived key length: 256 bits 
+ 
+Interactive mathematical demonstration 
+The following example uses a small educational elliptic curve: 
+y^2=x^3+2x+2 (mod 17) 
+The generator point is: 
+G=(5,1) 
+Analysis 
+Both communicating parties independently calculate the same shared secret. This secret is 
+subsequently processed using HKDF to generate a 256-bit symmetric key. The experiment 
+illustrates the fundamental operation of ECDH. However, authentication must be added to prevent 
+unauthorized parties from interfering with the key exchange. 
+7.5 Experiment 4: ECDSA digital signature 
+The objective of this experiment is to demonstrate digital signature generation, verification and 
+the detection of unauthorized message modification. 
+Python implementation 
+from cryptography.hazmat.primitives.asymmetric import ec 
+from cryptography.hazmat.primitives import hashes 
+from cryptography.exceptions import InvalidSignature 
+  
+</pre></details></section><section id="p33"><h2>Page 33 of 53</h2><img loading="lazy" src="pages/33.png" alt="Original project page 33"><details><summary>Selectable page text</summary><pre># Generate ECC key pair 
+private_key = ec.generate_private_key(ec.SECP256R1()) 
+public_key = private_key.public_key() 
+# Original message 
+message = b&quot;Cyber Security I - ECC Semester Project&quot; 
+# Generate digital signature 
+signature = private_key.sign( 
+    message, 
+    ec.ECDSA(hashes.SHA256()) 
+print(&quot;Digital signature generated.&quot;) 
+print(&quot;Signature size:&quot;, len(signature), &quot;bytes&quot;) 
+# Verify original message 
+try: 
+    public_key.verify( 
+        signature, 
+        message, 
+        ec.ECDSA(hashes.SHA256()) 
+    ) 
+    print(&quot;Original message: VALID&quot;) 
+except InvalidSignature: 
+    print(&quot;Original message: INVALID&quot;) 
+# Modify the original message 
+modified_message = b&quot;Modified Semester Project&quot; 
+try: 
+    public_key.verify( 
+        signature, 
+        modified_message, 
+</pre></details></section><section id="p34"><h2>Page 34 of 53</h2><img loading="lazy" src="pages/34.png" alt="Original project page 34"><details><summary>Selectable page text</summary><pre>        ec.ECDSA(hashes.SHA256()) 
+    ) 
+    print(&quot;Modified message: VALID&quot;) 
+except InvalidSignature: 
+    print(&quot;Modified message: INVALID&quot;) 
+Expected output 
+Digital signature generated. 
+Signature size: [actual encoded size] bytes 
+Original message: VALID 
+Modified message: INVALID 
+The exact signature size may vary because the library uses DER encoding. 
+Figure 12: The exact signature size may vary because the library uses DER encoding. 
+Analysis 
+The original message is expected to pass signature verification because it corresponds to the 
+generated digital signature. When the message is modified, signature verification fails. This 
+demonstrates that ECDSA can detect unauthorized changes to signed information and verify 
+authenticity when the public key is trusted. 
+7.6 Experiment 5: Secure message encryption using ECDH and AES 
+ECC is commonly combined with symmetric encryption to establish efficient secure 
+communication. In this experiment, ECDH is used to establish a shared secret, HKDF is used to 
+derive a symmetric key and AES-GCM is used to encrypt and authenticate a message. 
+</pre></details></section><section id="p35"><h2>Page 35 of 53</h2><img loading="lazy" src="pages/35.png" alt="Original project page 35"><details><summary>Selectable page text</summary><pre>Figure 13. Hybrid cryptographic communication using ECC and AES. 
+</pre></details></section><section id="p36"><h2>Page 36 of 53</h2><img loading="lazy" src="pages/36.png" alt="Original project page 36"><details><summary>Selectable page text</summary><pre>import os 
+  
+from cryptography.hazmat.primitives.asymmetric import ec 
+from cryptography.hazmat.primitives import hashes 
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF 
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM 
+  
+# Generate key pairs 
+alice = ec.generate_private_key(ec.SECP256R1()) 
+bob = ec.generate_private_key(ec.SECP256R1()) 
+  
+# ECDH shared secrets 
+secret_a = alice.exchange( 
+    ec.ECDH(), bob.public_key() 
+) 
+  
+secret_b = bob.exchange( 
+    ec.ECDH(), alice.public_key() 
+) 
+  
+def derive_key(secret): 
+    return HKDF( 
+        algorithm=hashes.SHA256(), 
+        length=32, 
+</pre></details></section><section id="p37"><h2>Page 37 of 53</h2><img loading="lazy" src="pages/37.png" alt="Original project page 37"><details><summary>Selectable page text</summary><pre>        salt=None, 
+        info=b&quot;ECC-AES demonstration&quot; 
+    ).derive(secret) 
+  
+key_a = derive_key(secret_a) 
+key_b = derive_key(secret_b) 
+  
+# Original message 
+message = b&quot;Secure communication using ECC&quot; 
+  
+# Generate a random 96-bit nonce 
+nonce = os.urandom(12) 
+  
+# Encrypt the message 
+ciphertext = AESGCM(key_a).encrypt( 
+    nonce, message, None 
+) 
+  
+# Decrypt the message 
+plaintext = AESGCM(key_b).decrypt( 
+    nonce, ciphertext, None 
+) 
+  
+print(&quot;Original message:&quot;, message.decode()) 
+</pre></details></section><section id="p38"><h2>Page 38 of 53</h2><img loading="lazy" src="pages/38.png" alt="Original project page 38"><details><summary>Selectable page text</summary><pre>print(&quot;Encrypted data:&quot;, ciphertext.hex()) 
+print(&quot;Decrypted message:&quot;, plaintext.decode()) 
+print(&quot;Successful:&quot;, plaintext == message) 
+ 
+Expected output 
+Original message: Secure communication using ECC 
+Encrypted data: [random ciphertext] 
+Decrypted message: Secure communication using ECC 
+Successful: True 
+ 
+Analysis 
+This experiment demonstrates the combination of asymmetric and symmetric cryptography. ECC 
+provides the key establishment mechanism, while AES-GCM provides efficient message 
+confidentiality and integrity protection. This laboratory demonstration does not include peer 
+authentication. A production communication system must authenticate the exchanged public keys 
+and ensure that nonces are never reused with the same AES-GCM key. 
+7.7 Experiment 6: Performance comparison between ECC and RSA 
+The objective of this experiment is to evaluate the computational performance of ECC and RSA 
+at approximately equivalent classical security levels. 
+The selected algorithms are: 
+Table 10: Selected Cryptographic Parameters for ECC and RSA Performance Comparison 
+Parameter 
+ECC 
+RSA 
+Key size 
+256 bits 
+3072 bits 
+Security strength 
+Approximately 128 bits 
+Approximately 128 bits 
+Signature algorithm 
+ECDSA 
+RSA-PSS 
+Hash algorithm 
+SHA-256 
+SHA-256 
+The following parameters will be measured: 
+Average key generation time. 
+Average signature generation time. 
+Average signature verification time. 
+Encoded public-key size. 
+Digital signature size. 
+</pre></details></section><section id="p39"><h2>Page 39 of 53</h2><img loading="lazy" src="pages/39.png" alt="Original project page 39"><details><summary>Selectable page text</summary><pre>Python implementation 
+import time 
+import statistics 
+import matplotlib.pyplot as plt 
+  
+from cryptography.hazmat.primitives.asymmetric import ( 
+    ec, rsa, padding 
+) 
+from cryptography.hazmat.primitives import ( 
+    hashes, serialization 
+) 
+  
+message = b&quot;ECC and RSA performance comparison&quot; 
+  
+KEY_TESTS = 20 
+SIGN_TESTS = 100 
+  
+rsa_padding = padding.PSS( 
+    mgf=padding.MGF1(hashes.SHA256()), 
+    salt_length=32 
+) 
+  
+def measure(operation, repetitions): 
+    times = [] 
+  
+    for _ in range(repetitions): 
+        start = time.perf_counter() 
+</pre></details></section><section id="p40"><h2>Page 40 of 53</h2><img loading="lazy" src="pages/40.png" alt="Original project page 40"><details><summary>Selectable page text</summary><pre>        operation() 
+        end = time.perf_counter() 
+  
+        times.append((end - start) * 1000) 
+  
+    return statistics.mean(times) 
+  
+# Key generation measurements 
+ecc_key_time = measure( 
+    lambda: ec.generate_private_key(ec.SECP256R1()), 
+    KEY_TESTS 
+) 
+  
+rsa_key_time = measure( 
+    lambda: rsa.generate_private_key( 
+        public_exponent=65537, 
+        key_size=3072 
+    ), 
+    KEY_TESTS 
+) 
+  
+# Generate keys for signature tests 
+ecc_key = ec.generate_private_key(ec.SECP256R1()) 
+  
+rsa_key = rsa.generate_private_key( 
+    public_exponent=65537, 
+    key_size=3072 
+</pre></details></section><section id="p41"><h2>Page 41 of 53</h2><img loading="lazy" src="pages/41.png" alt="Original project page 41"><details><summary>Selectable page text</summary><pre>) 
+  
+ecc_public = ecc_key.public_key() 
+rsa_public = rsa_key.public_key() 
+  
+# Signature generation 
+def ecc_sign(): 
+    return ecc_key.sign( 
+        message, 
+        ec.ECDSA(hashes.SHA256()) 
+    ) 
+  
+def rsa_sign(): 
+    return rsa_key.sign( 
+        message, 
+        rsa_padding, 
+        hashes.SHA256() 
+    ) 
+  
+ecc_sign_time = measure(ecc_sign, SIGN_TESTS) 
+rsa_sign_time = measure(rsa_sign, SIGN_TESTS) 
+  
+ecc_signature = ecc_sign() 
+rsa_signature = rsa_sign() 
+  
+# Signature verification 
+def ecc_verify(): 
+</pre></details></section><section id="p42"><h2>Page 42 of 53</h2><img loading="lazy" src="pages/42.png" alt="Original project page 42"><details><summary>Selectable page text</summary><pre>    ecc_public.verify( 
+        ecc_signature, 
+        message, 
+        ec.ECDSA(hashes.SHA256()) 
+    ) 
+  
+def rsa_verify(): 
+    rsa_public.verify( 
+        rsa_signature, 
+        message, 
+        rsa_padding, 
+        hashes.SHA256() 
+    ) 
+  
+ecc_verify_time = measure(ecc_verify, SIGN_TESTS) 
+rsa_verify_time = measure(rsa_verify, SIGN_TESTS) 
+  
+# Public key sizes 
+def public_key_size(key): 
+    return len(key.public_bytes( 
+        encoding=serialization.Encoding.DER, 
+        format=serialization.PublicFormat.SubjectPublicKeyInfo 
+    )) 
+  
+print(&quot;PERFORMANCE RESULTS&quot;) 
+print(&quot;-&quot; * 50) 
+  
+</pre></details></section><section id="p43"><h2>Page 43 of 53</h2><img loading="lazy" src="pages/43.png" alt="Original project page 43"><details><summary>Selectable page text</summary><pre>print(&quot;ECC key generation:&quot;, 
+      round(ecc_key_time, 4), &quot;ms&quot;) 
+  
+print(&quot;RSA key generation:&quot;, 
+      round(rsa_key_time, 4), &quot;ms&quot;) 
+  
+print(&quot;ECC signing:&quot;, 
+      round(ecc_sign_time, 4), &quot;ms&quot;) 
+  
+print(&quot;RSA signing:&quot;, 
+      round(rsa_sign_time, 4), &quot;ms&quot;) 
+  
+print(&quot;ECC verification:&quot;, 
+      round(ecc_verify_time, 4), &quot;ms&quot;) 
+  
+print(&quot;RSA verification:&quot;, 
+      round(rsa_verify_time, 4), &quot;ms&quot;) 
+  
+print(&quot;ECC public key:&quot;, 
+      public_key_size(ecc_public), &quot;bytes&quot;) 
+  
+print(&quot;RSA public key:&quot;, 
+      public_key_size(rsa_public), &quot;bytes&quot;) 
+  
+print(&quot;ECC signature:&quot;, 
+      len(ecc_signature), &quot;bytes&quot;) 
+  
+</pre></details></section><section id="p44"><h2>Page 44 of 53</h2><img loading="lazy" src="pages/44.png" alt="Original project page 44"><details><summary>Selectable page text</summary><pre>print(&quot;RSA signature:&quot;, 
+      len(rsa_signature), &quot;bytes&quot;) 
+  
+# Performance graphs 
+operations = [ 
+    &quot;Key generation&quot;, 
+    &quot;Signing&quot;, 
+    &quot;Verification&quot; 
+] 
+  
+ecc_results = [ 
+    ecc_key_time, 
+    ecc_sign_time, 
+    ecc_verify_time 
+] 
+  
+rsa_results = [ 
+    rsa_key_time, 
+    rsa_sign_time, 
+    rsa_verify_time 
+] 
+for operation, ecc_time, rsa_time in zip( 
+    operations, ecc_results, rsa_results 
+): 
+    plt.figure(figsize=(6, 4)) 
+  
+    plt.bar( 
+</pre></details></section><section id="p45"><h2>Page 45 of 53</h2><img loading="lazy" src="pages/45.png" alt="Original project page 45"><details><summary>Selectable page text</summary><pre>        [&quot;ECC P-256&quot;, &quot;RSA 3072&quot;], 
+        [ecc_time, rsa_time] 
+    ) 
+    plt.title(operation + &quot; Performance&quot;) 
+    plt.ylabel(&quot;Average execution time (ms)&quot;) 
+    plt.tight_layout() 
+    plt.show() 
+7.8 Experimental results 
+The following table should be completed using the actual output obtained by executing the 
+previous Python program. 
+Table 11: Experimental Performance Comparison Between ECC and RSA 
+Performance parameter 
+ECC P-256 
+RSA-3072 
+Key generation time (ms) 
+0.1615 
+200.3514 
+Signature generation time (ms) 
+0.0342 
+0.8494 
+Signature verification time (ms) 
+0.0647 
+0.0488 
+Public-key size (bytes) 
+91 
+422 
+Signature size (bytes) 
+72 
+384 
+The following graph presents a theoretical comparison of nominal key sizes rather than 
+experimentally measured execution times. 
+</pre></details></section><section id="p46"><h2>Page 46 of 53</h2><img loading="lazy" src="pages/46.png" alt="Original project page 46"><details><summary>Selectable page text</summary><pre>Figure 14. Nominal key sizes at approximately 128-bit classical security. 
+The experimental results demonstrate that ECC provides faster key generation, faster signature 
+generation, and smaller encoded public keys than RSA at equivalent classical security levels in the 
+tested environment. ECC P-256 achieved a 99.95% reduction in key generation time, a 95.62% 
+reduction in signature generation time, and a 78.44% reduction in public-key size compared with 
+RSA-3072. Furthermore, the ECC digital signature was 81.51% smaller than the RSA digital 
+signature. However, RSA demonstrated better signature verification performance, requiring 
+0.0470 ms compared with 0.0681 ms for ECC. This advantage can be attributed partly to the use 
+of a small RSA public exponent. 
+The percentage improvement in execution time is calculated using:  
+I=(T_RSA-T_ECC)/T_RSA×100 
+Where: 
+• (T_{RSA}) is the measured RSA execution time. 
+• (T_{ECC}) is the measured ECC execution time. 
+• (I) is the percentage reduction in execution time. 
+</pre></details></section><section id="p47"><h2>Page 47 of 53</h2><img loading="lazy" src="pages/47.png" alt="Original project page 47"><details><summary>Selectable page text</summary><pre>A positive result indicates that ECC is faster for the measured operation, whereas a negative result 
+indicates that RSA is faster. 
+8. Security Challenges and Limitations 
+Although elliptic curve cryptography provides significant advantages, its security depends on 
+correct implementation, appropriate curve selection, and secure key management. 
+8.1 Brute-force and discrete logarithm attacks 
+An attacker may attempt to recover an ECC private key from its corresponding public key. Generic 
+mathematical attacks, such as Pollard&#x27;s rho algorithm, can solve the elliptic curve discrete 
+logarithm problem with a computational complexity of approximately: 
+O(√n) 
+For a curve with a subgroup order of approximately (2^{256}): 
+√(2^256) = 2^128 
+This computational requirement is considered impractical using known classical computing 
+methods and realistic resources. 
+8.2 Side-channel attacks 
+Side-channel attacks exploit information obtained from the physical implementation of a 
+cryptographic algorithm rather than directly solving its underlying mathematical problem. Such 
+information may include execution time, power consumption, electromagnetic emissions, and 
+processor cache behavior. Countermeasures include constant-time cryptographic operations, 
+secure hardware, scalar blinding, and carefully designed cryptographic implementations. 
+8.3 Weak random number generation 
+Secure random number generation is essential for ECC private-key generation and certain digital 
+signature operations. In ECDSA, predictable or repeated per-message secret values can expose the 
+private key. Cryptographically secure random number generators and standardized deterministic 
+signing methods can reduce these risks. 
+8.4 Invalid curve attacks 
+Invalid curve attacks may occur when an implementation accepts malicious or invalid elliptic 
+curve points without performing appropriate validation. Depending on the implementation, an 
+attacker may obtain information about the private key. Appropriate public-key validation, 
+subgroup checks and standardized cryptographic libraries are important countermeasures. 
+</pre></details></section><section id="p48"><h2>Page 48 of 53</h2><img loading="lazy" src="pages/48.png" alt="Original project page 48"><details><summary>Selectable page text</summary><pre>8.5 Man-in-the-middle attacks 
+ECDH provides secure key agreements but does not independently authenticate the 
+communicating parties. Without authentication, an attacker may establish separate shared secrets 
+with both legitimate participants. 
+ 
+Figure 15. Unauthenticated ECDH security limitation 
+Digital certificates, authenticated key exchange protocols and digital signatures are necessary to 
+mitigate this vulnerability. 
+8.6 Quantum computing threats 
+A sufficiently powerful fault-tolerant quantum computer could use Shor&#x27;s algorithm to solve the 
+elliptic curve discrete logarithm problem. Therefore, ECC should not be considered a permanent 
+solution against future quantum computing threats. Organizations should consider cryptographic 
+agility and migration toward standardized post-quantum cryptographic mechanisms. 
+8.7 Summary of security threats 
+Table 12: ECC Security Threats and Corresponding Countermeasures 
+Security threat 
+Potential impact 
+Countermeasure 
+Discrete logarithm attacks 
+Private-key recovery 
+Secure curve and key size 
+Side-channel attacks 
+Secret information leakage 
+Constant-time 
+implementation 
+Weak random generation 
+Private-key compromise 
+Secure RNG and 
+deterministic signing 
+Invalid curve attacks 
+Secret information leakage 
+Public-key validation 
+Man-in-the-middle attacks 
+Communication interception 
+Certificates and 
+authentication 
+Quantum computing 
+Future private-key recovery 
+Post-quantum migration 
+</pre></details></section><section id="p49"><h2>Page 49 of 53</h2><img loading="lazy" src="pages/49.png" alt="Original project page 49"><details><summary>Selectable page text</summary><pre>9. Own Opinion and Contribution 
+9.1 Personal evaluation 
+In my opinion, elliptic curve cryptography represents one of the most important developments in 
+modern public-key cryptography. Its ability to provide strong security using relatively small 
+cryptographic keys makes it particularly attractive for modern communication systems. Compared 
+with traditional RSA cryptography, ECC offers important advantages in terms of key size, storage 
+requirements and communication efficiency. These advantages are especially relevant for wireless 
+communication, mobile networks and Internet of Things applications, where available 
+computational resources and energy capacity may be limited. However, smaller key sizes do not 
+automatically guarantee better performance in every cryptographic operation. The selection of an 
+appropriate cryptographic algorithm should consider the application requirements, hardware 
+capabilities, implementation quality and security objectives. I also believe that the implementation 
+of ECC requires careful attention to random number generation, public-key validation and 
+protection against side-channel attacks. Even a mathematically secure algorithm can become 
+vulnerable when implemented incorrectly. 
+9.2 Proposed personal contribution 
+The practical contribution of this project consists of developing an educational and experimental 
+environment for investigating elliptic curve cryptography. The proposed implementation includes 
+mathematical visualization of elliptic curves, generation of ECC public and private keys, 
+demonstration of ECDH key agreement, implementation of ECDSA digital signatures, hybrid 
+message encryption using ECC and AES, and performance comparison between ECC and RSA. 
+ 
+Figure 16. Project contribution framework 
+The proposed experiments provide a practical understanding of the mathematical principles and 
+operational characteristics of ECC. They also allow the theoretical advantages of ECC to be 
+</pre></details></section><section id="p50"><h2>Page 50 of 53</h2><img loading="lazy" src="pages/50.png" alt="Original project page 50"><details><summary>Selectable page text</summary><pre>evaluated through measurable performance parameters. An interactive elliptic curve visualization 
+and an ECDH simulator can additionally be integrated into the project website. These tools would 
+allow users to modify curve parameters and private-key values to observe their influence on 
+cryptographic calculations. 
+9.3 Recommendations 
+Based on the theoretical investigation, ECC is recommended for applications requiring strong 
+classical security with limited computational and communication resources. Standardized elliptic 
+curves such as NIST P-256 and Curve25519 should be considered according to the requirements 
+of the selected security protocol. Developers should use established cryptographic libraries rather 
+than implementing production cryptographic algorithms independently. For long-term security, 
+organizations should also prepare for the transition toward post-quantum cryptography. Hybrid 
+key establishment mechanisms may provide a suitable intermediate solution during this transition. 
+ 
+ 
+</pre></details></section><section id="p51"><h2>Page 51 of 53</h2><img loading="lazy" src="pages/51.png" alt="Original project page 51"><details><summary>Selectable page text</summary><pre>10. Conclusion 
+Elliptic curve cryptography is an important asymmetric cryptographic technology based on the 
+mathematical properties of elliptic curves over finite fields. Its security relies on the computational 
+difficulty of the Elliptic Curve Discrete Logarithm Problem. This project investigated the 
+fundamental mathematical operations of elliptic curves, including point addition, point doubling, 
+and scalar multiplication. Different types of elliptic curves, including Weierstrass, Montgomery, 
+and Edwards curves, were described and compared. The project also examined major elliptic curve 
+cryptographic algorithms, including ECDH, ECDSA, ECDHE, EdDSA, and ECIES. These 
+algorithms provide essential mechanisms for secure key establishment, authentication, digital 
+signatures, and hybrid encryption. The theoretical comparison between ECC and RSA 
+demonstrated that ECC can provide comparable classical security using significantly smaller 
+cryptographic keys. For approximately 128-bit security, ECC requires a nominal key size of 256 
+bits, whereas RSA requires 3072 bits. Practical demonstrations were designed to investigate ECC 
+key generation, shared secret establishment, digital signature verification, and hybrid encryption. 
+A performance evaluation methodology was also developed to compare ECC and RSA in terms of 
+execution time and storage requirements. Despite its advantages, ECC remains vulnerable to 
+implementation-related security problems and future quantum computing threats. Therefore, 
+appropriate cryptographic libraries, secure key management, and standardized elliptic curves are 
+essential for maintaining security. In conclusion, elliptic curve cryptography provides an efficient 
+and flexible solution for modern cybersecurity applications, particularly in mobile communication, 
+secure web services, embedded systems, and resource-constrained environments. Its continued 
+integration with emerging post-quantum technologies will be important for the future development 
+of secure communication systems. 
+ 
+ 
+</pre></details></section><section id="p52"><h2>Page 52 of 53</h2><img loading="lazy" src="pages/52.png" alt="Original project page 52"><details><summary>Selectable page text</summary><pre>11. References 
+The following references are presented in IEEE-style format. 
+[1] M. Vozňák, Cyber Security I: Modern Cryptography, Public Key Infrastructure, Certification 
+Authority, Pretty Good Privacy. VŠB – Technical University of Ostrava, 2022. 
+[2] F. Řezáč, Cyber Security I: Assignment of the Semestral Project. VŠB – Technical University 
+of Ostrava, 2022. 
+[3] N. Koblitz, “Elliptic curve cryptosystems,” Mathematics of Computation, vol. 48, no. 177, 
+pp. 203–209, 1987. 
+[4] V. S. Miller, “Use of elliptic curves in cryptography,” in Advances in Cryptology – 
+CRYPTO ’85 Proceedings, Springer, 1986, pp. 417–426. 
+[5] D. Hankerson, A. Menezes, and S. Vanstone, Guide to Elliptic Curve Cryptography. 
+Springer, 2004. 
+[6] National Institute of Standards and Technology, Recommendation for Key Management: Part 
+1 – General, NIST SP 800-57 Part 1 Rev. 5, 2020. 
+https://doi.org/10.6028/NIST.SP.800-57pt1r5 
+[7] National Institute of Standards and Technology, Recommendations for Discrete Logarithm-
+Based Cryptography: Elliptic Curve Domain Parameters, NIST SP 800-186, 2023. 
+https://doi.org/10.6028/NIST.SP.800-186 
+[8] National Institute of Standards and Technology, Digital Signature Standard (DSS), FIPS 186-
+5, 2023. 
+https://doi.org/10.6028/NIST.FIPS.186-5 
+[9] A. Langley, M. Hamburg, and S. Turner, “Elliptic Curves for Security,” RFC 7748, Internet 
+Engineering Task Force, 2016. 
+https://www.rfc-editor.org/rfc/rfc7748 
+[10] S. Josefsson and I. Liusvaara, “Edwards-Curve Digital Signature Algorithm (EdDSA),” 
+RFC 8032, Internet Engineering Task Force, 2017. 
+https://www.rfc-editor.org/rfc/rfc8032 
+[11] E. Rescorla, “The Transport Layer Security (TLS) Protocol Version 1.3,” RFC 8446, 
+Internet Engineering Task Force, 2018. 
+https://www.rfc-editor.org/rfc/rfc8446 
+</pre></details></section><section id="p53"><h2>Page 53 of 53</h2><img loading="lazy" src="pages/53.png" alt="Original project page 53"><details><summary>Selectable page text</summary><pre>[12] OpenSSL Project, OpenSSL Documentation. 
+https://docs.openssl.org/ 
+[13] Python Cryptographic Authority, Cryptography: Elliptic Curve Cryptography 
+Documentation. 
+https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ec/ 
+[14] P. W. Shor, “Polynomial-time algorithms for prime factorization and discrete logarithms on 
+a quantum computer,” SIAM Journal on Computing, vol. 26, no. 5, pp. 1484–1509, 1997. 
+[15] National Institute of Standards and Technology, Module-Lattice-Based Key-Encapsulation 
+Mechanism Standard, FIPS 203, 2024. 
+https://doi.org/10.6028/NIST.FIPS.203 
+[16] National Institute of Standards and Technology, Module-Lattice-Based Digital Signature 
+Standard, FIPS 204, 2024. 
+https://doi.org/10.6028/NIST.FIPS.204 
+[17] National Institute of Standards and Technology, Stateless Hash-Based Digital Signature 
+Standard, FIPS 205, 2024. 
+https://doi.org/10.6028/NIST.FIPS.205 
+[18] Standards for Efficient Cryptography Group, SEC 1: Elliptic Curve Cryptography, Version 
+2.0, 2009. 
+https://www.secg.org/sec1-v2.pdf 
+ 
+ 
+</pre></details></section></article></main></html>

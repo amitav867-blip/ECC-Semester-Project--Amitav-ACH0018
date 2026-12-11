@@ -1,0 +1,1 @@
+Upload index.html, project.pdf, pages/ and .nojekyll to the repository root. Enable Settings > Pages > Deploy from a branch > main > / (root). The website preserves the original PDF and includes a data consistency note.
